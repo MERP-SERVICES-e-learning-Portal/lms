@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authApi, UserProfile } from '@/lib/api';
-import { getAuthToken, setAuthToken } from '@/lib/http';
+import { getAuthToken, setAuthToken, silentRefresh } from '@/lib/http';
 import { connectLmsSocket, disconnectLmsSocket } from '@/lib/socket';
 
 interface AuthContextValue {
@@ -23,7 +23,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
 
   const loadSession = useCallback(async () => {
-    const token = getAuthToken();
+    let token = getAuthToken();
+    if (!token) {
+      const ok = await silentRefresh();
+      token = ok ? getAuthToken() : null;
+    }
     if (!token) {
       setUser(null);
       setLoading(false);

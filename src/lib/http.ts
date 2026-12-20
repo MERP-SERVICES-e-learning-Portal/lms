@@ -2,23 +2,16 @@ export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
   'http://localhost:14000/api/v1';
 
-const TOKEN_KEY = 'merp_lms_token';
+// In-memory access token only (refresh token is stored in an HttpOnly cookie by core-api).
+let memoryAccessToken: string | null = null;
+let refreshPromise: Promise<boolean> | null = null;
 
 export function getAuthToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
+  return memoryAccessToken;
 }
 
 export function setAuthToken(token: string | null): void {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignore storage errors
-  }
+  memoryAccessToken = token;
 }
 
 export class ApiError extends Error {
@@ -33,7 +26,38 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function silentRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as { accessToken?: string };
+        if (data?.accessToken) {
+          setAuthToken(data.accessToken);
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  _retried = false,
+): Promise<T> {
   const token = getAuthToken();
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body && !(init.body instanceof FormData)) {
@@ -44,9 +68,16 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
-  const res = await fetch(url, { ...init, headers });
+  const res = await fetch(url, { ...init, headers, credentials: 'include' });
 
-  if (res.status === 401) {
+  if (res.status === 401 && !_retried && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh')) {
+    const refreshed = await silentRefresh();
+    if (refreshed) {
+      return apiRequest<T>(path, init, true);
+    }
+    setAuthToken(null);
+    window.dispatchEvent(new CustomEvent('merp:unauthorized'));
+  } else if (res.status === 401) {
     setAuthToken(null);
     window.dispatchEvent(new CustomEvent('merp:unauthorized'));
   }
