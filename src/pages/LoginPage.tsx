@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, Eye, EyeOff, Sun, Moon, Monitor } from 'lucide-react';
+import { Lock, Mail, ArrowRight, Eye, EyeOff, Sun, Moon, Monitor, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/store/authStore';
 import { ThemeMode, useTheme } from '@/store/themeStore';
+import { authApi } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
 import { ApiError } from '@/lib/http';
 
 export const LoginPage: React.FC = () => {
@@ -16,6 +18,11 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +43,20 @@ export const LoginPage: React.FC = () => {
     setMode(order[(order.indexOf(mode) + 1) % order.length]);
   };
 
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError(null);
+    setResetLoading(true);
+    try {
+      await authApi.forgotPassword(resetEmail.trim());
+      setResetSent(true);
+    } catch (err) {
+      setResetError(err instanceof ApiError ? err.message : 'Unable to send reset link. Please try again.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-app">
       {/* Layer 1: Left HD Learning Photography & Minimal Editorial Overlay */}
@@ -48,9 +69,7 @@ export const LoginPage: React.FC = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#1A0A16]/90 via-[#24101F]/55 to-[#671355]/35" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="px-3 py-1.5 rounded-lg bg-white/95 shadow-sm flex items-center">
-            <img src="/brand/merp-logo.svg" alt="MERP Academy" className="h-6 w-auto" />
-          </div>
+          <img src="/brand/merp-logo.svg" alt="MERP Academy" className="h-8 w-auto drop-shadow-md" />
           <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/35 backdrop-blur-md border border-white/15 tracking-wide uppercase">
             Student Portal
           </span>
@@ -121,25 +140,44 @@ export const LoginPage: React.FC = () => {
               leftIcon={<Mail className="w-4 h-4" />}
             />
 
-            <div className="relative">
-              <Input
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4" />}
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-[34px] text-fg-tertiary hover:text-fg transition-colors"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="text-label-md text-fg">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email);
+                    setResetSent(false);
+                    setResetError(null);
+                    setForgotOpen(true);
+                  }}
+                  className="text-caption text-fg-brand hover:underline font-medium"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  leftIcon={<Lock className="w-4 h-4" />}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-tertiary hover:text-fg transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <Button
@@ -154,6 +192,55 @@ export const LoginPage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <Modal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title="Reset your password"
+        description="Enter your student email and we'll send you a secure reset link."
+      >
+        {resetSent ? (
+          <div className="space-y-4 text-center py-2">
+            <div className="w-11 h-11 rounded-full bg-tint-success text-fg-success flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-title-md text-fg">Check your inbox</p>
+              <p className="text-body-md text-fg-secondary">
+                If an account exists for <span className="font-medium text-fg">{resetEmail}</span>, a password reset link has been sent.
+              </p>
+            </div>
+            <Button className="w-full" onClick={() => setForgotOpen(false)}>
+              Back to Sign In
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleForgotSubmit} className="space-y-4">
+            {resetError && (
+              <div className="p-3 rounded-md bg-tint-danger border border-fg-danger/25 text-body-md text-fg-danger">
+                {resetError}
+              </div>
+            )}
+            <Input
+              label="Student Email"
+              type="email"
+              required
+              value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)}
+              placeholder="student@merpacademy.com"
+              leftIcon={<Mail className="w-4 h-4" />}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" onClick={() => setForgotOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={resetLoading}>
+                Send Reset Link
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 };

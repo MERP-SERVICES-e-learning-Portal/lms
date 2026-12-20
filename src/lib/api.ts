@@ -125,6 +125,11 @@ export const authApi = {
     }),
   me: () => apiRequest<UserProfile>('/auth/me'),
   logout: () => apiRequest<void>('/auth/logout', { method: 'POST' }),
+  forgotPassword: (email: string) =>
+    apiRequest<{ message?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
 };
 
 export const studentApi = {
