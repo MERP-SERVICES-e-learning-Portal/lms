@@ -39,7 +39,7 @@ export const SlideOverDrawer: React.FC<SlideOverDrawerProps> = ({
       }}
     >
       <div
-        className={`w-full ${widthClass} h-full bg-surface border-l border-line shadow-overlay flex flex-col`}
+        className={`w-full ${widthClass} h-full bg-surface border-l border-line shadow-overlay flex flex-col animate-slide-in-right`}
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-line shrink-0">
           <div>

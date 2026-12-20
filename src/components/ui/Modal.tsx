@@ -38,7 +38,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-scrim backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -46,7 +46,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${sizeClasses[size]} bg-surface border border-line rounded-xl shadow-overlay overflow-hidden animate-fade-up`}
+        className={`w-full ${sizeClasses[size]} bg-surface border border-line rounded-t-2xl sm:rounded-xl shadow-overlay overflow-hidden animate-scale-in`}
       >
         {(title || description) && (
           <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-line">

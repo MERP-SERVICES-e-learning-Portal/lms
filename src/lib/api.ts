@@ -199,3 +199,16 @@ export const communicationsApi = {
       body: JSON.stringify({ body }),
     }),
 };
+
+export interface AiChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export const aiApi = {
+  chat: (messages: AiChatMessage[], courseId?: string) =>
+    apiRequest<{ reply: string }>('/student/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ messages, courseId }),
+    }),
+};

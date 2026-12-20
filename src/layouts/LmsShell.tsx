@@ -138,9 +138,31 @@ export const LmsShell: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 py-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
         <Outlet />
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-line pb-safe px-2 py-1.5 grid grid-cols-4 gap-1"
+      >
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-[11px] font-medium transition-colors ${
+                isActive ? 'text-fg-brand bg-brand-subtle' : 'text-fg-secondary hover:text-fg'
+              }`
+            }
+          >
+            <item.icon className="w-4 h-4" />
+            <span className="truncate max-w-full px-1">{item.label.split(' ')[0]}</span>
+          </NavLink>
+        ))}
+      </nav>
 
       <CommandPalette
         open={paletteOpen}
