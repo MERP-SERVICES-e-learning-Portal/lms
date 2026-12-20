@@ -11,6 +11,8 @@ import {
   Sun,
   Moon,
   Monitor,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { useAuth } from '@/store/authStore';
 import { ThemeMode, useTheme } from '@/store/themeStore';
@@ -25,6 +27,7 @@ export const LmsShell: React.FC = () => {
   const { mode, setMode } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [commsOpen, setCommsOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const { data: enrollments = [] } = useQuery({
     queryKey: ['student', 'enrollments'],
@@ -138,9 +141,50 @@ export const LmsShell: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
-        <Outlet />
-      </main>
+      <div className="flex-1 flex min-h-0">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          className={`hidden md:flex flex-col shrink-0 border-r border-line bg-surface transition-all duration-200 ${
+            sidebarCollapsed ? 'w-16' : 'w-60'
+          }`}
+        >
+          <div className="flex-1 p-3 space-y-1">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2 rounded-md text-label-md transition-colors ${
+                    isActive
+                      ? 'bg-brand-subtle text-fg-brand font-medium'
+                      : 'text-fg-secondary hover:text-fg hover:bg-surface-hover'
+                  } ${sidebarCollapsed ? 'justify-center px-0' : ''}`
+                }
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+              </NavLink>
+            ))}
+          </div>
+          <div className="p-3 border-t border-line">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="w-full flex items-center justify-center gap-2 h-8 rounded-md text-caption text-fg-secondary hover:text-fg hover:bg-surface-hover transition-colors"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+              {!sidebarCollapsed && <span>Collapse</span>}
+            </button>
+          </div>
+        </aside>
+
+        <main className="flex-1 min-w-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
+          <Outlet />
+        </main>
+      </div>
 
       {/* Mobile Bottom Navigation */}
       <nav

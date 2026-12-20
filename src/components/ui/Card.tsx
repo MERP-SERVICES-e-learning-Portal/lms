@@ -22,7 +22,7 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={`bg-surface border border-line rounded-lg shadow-sm ${
-        hoverable ? 'transition-all duration-200 hover:shadow-md hover:border-line-strong' : ''
+        hoverable ? 'transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-line-strong' : ''
       } ${paddingMap[padding]} ${className}`}
       {...props}
     >
